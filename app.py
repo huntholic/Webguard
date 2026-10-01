@@ -6,8 +6,10 @@ import dns.resolver
 from urllib.parse import urlparse
 from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor
+import os
 
-app = Flask(__name__)
+# Initialize Flask to read templates from the current root directory '.'
+app = Flask(__name__, template_folder='.')
 
 class EnterprisePassiveAuditor:
     def __init__(self, target_url):
@@ -226,7 +228,7 @@ class EnterprisePassiveAuditor:
         """Executes all passive audit routines concurrently using thread pools for maximum speed."""
         try:
             session = requests.Session()
-            session.headers.update({"User-Agent": "Mozilla/5.0 (AetherGuard-Engine/3.0)"})
+            session.headers.update({"User-Agent": "Mozilla/5.0 (WebGuard-Engine/3.0)"})
             
             # Primary non-intrusive GET request
             response = session.get(self.target_url, timeout=5, allow_redirects=True)
@@ -245,7 +247,7 @@ class EnterprisePassiveAuditor:
                 "domain": self.domain,
                 "score": self.score,
                 "findings": self.findings,
-                "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S IST")
+                "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S UTC")
             }
         except Exception as e:
             return {"success": False, "error": f"Failed to audit host: {str(e)}"}
@@ -266,4 +268,5 @@ def audit():
     return jsonify(result)
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5000)
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port, debug=True)
